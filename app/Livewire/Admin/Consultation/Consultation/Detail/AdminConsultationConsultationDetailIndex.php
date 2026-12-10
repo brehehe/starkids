@@ -703,11 +703,6 @@ class AdminConsultationConsultationDetailIndex extends Component
             // 2. Hitung subtotal awal sebelum promosi dan diskon
             $subtotal = $transaction->embalage + $product_price;
 
-            // Gunakan sub_total_price_before_rounding jika tersedia, jika tidak gunakan subtotal yang dihitung
-            if (! empty($transaction->sub_total_price_before_rounding) && $transaction->sub_total_price_before_rounding > 0) {
-                $subtotal = $transaction->sub_total_price_before_rounding;
-            }
-
             $transaction->sub_total_price_before_rounding = $subtotal;
 
             // 3. Validasi dan terapkan promotion simplified

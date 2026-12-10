@@ -230,4 +230,68 @@ class PosDiscountAndPromotionPaymentTest extends TestCase
         $this->assertEquals(1030000, (float) $transaction->grand_total_price);
         $this->assertEquals(0, (float) $transaction->remaining_bill);
     }
+
+    public function test_consultation_detail_recalculates_grand_total_when_actions_added_or_deleted(): void
+    {
+        Role::firstOrCreate(['name' => 'Terapis', 'guard_name' => 'web']);
+        Role::firstOrCreate(['name' => 'Perawat', 'guard_name' => 'web']);
+        Role::firstOrCreate(['name' => 'Super Admin', 'guard_name' => 'web']);
+
+        $env = $this->createPosEnvironment();
+        $this->actingAs($env['cashier']);
+
+        $transaction = Transaction::create([
+            'code' => 'TRX-CONS-002',
+            'company_id' => $env['company']->id,
+            'branch_id' => $env['branch']->id,
+            'patient_id' => $env['patient']->id,
+            'patient_name' => $env['patient']->name,
+            'type' => 'resep',
+            'status' => 'process',
+            'sub_total_price_before_rounding' => 150000,
+            'sub_total_price' => 150000,
+            'grand_total_price' => 150000,
+        ]);
+
+        Session::put('transaction_id', $transaction->id);
+
+        // Tidak ada tindakan sama sekali -> harus jadi 0, bukan nyangkut 150.000
+        Livewire::test(AdminConsultationConsultationDetailIndex::class)
+            ->call('updateTotal');
+
+        $transaction->refresh();
+        $this->assertEquals(0, (float) $transaction->sub_total_price_before_rounding);
+        $this->assertEquals(0, (float) $transaction->grand_total_price);
+
+        // Tambah Biaya Konsultasi 200.000 & Administrasi 25.000 -> harus jadi 225.000
+        TransactionDetail::create([
+            'transaction_id' => $transaction->id,
+            'name' => 'Biaya Konsultasi',
+            'type_transaction' => 'action',
+            'quantity' => 1,
+            'price' => 200000,
+            'sub_total_price' => 200000,
+        ]);
+
+        $adminAction = TransactionDetail::create([
+            'transaction_id' => $transaction->id,
+            'name' => 'ADMINISTRASI',
+            'type_transaction' => 'action',
+            'quantity' => 1,
+            'price' => 25000,
+            'sub_total_price' => 25000,
+        ]);
+
+        $component = Livewire::test(AdminConsultationConsultationDetailIndex::class)
+            ->call('updateTotal');
+
+        $transaction->refresh();
+        $this->assertEquals(225000, (float) $transaction->grand_total_price);
+
+        // Hapus Administrasi -> harus turun kembali ke 200.000
+        $component->call('deleteAction', [$adminAction->id]);
+
+        $transaction->refresh();
+        $this->assertEquals(200000, (float) $transaction->grand_total_price);
+    }
 }
