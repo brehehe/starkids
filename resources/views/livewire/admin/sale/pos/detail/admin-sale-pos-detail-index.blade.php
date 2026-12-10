@@ -299,11 +299,11 @@
                                     <option value="percentage">%</option>
                                 </select>
                                 @if ($discount_type == 'percentage')
-                                    <input type="number" wire:model.lazy='discount' placeholder="Diskon (%)"
+                                    <input type="number" wire:model.live.debounce.500ms='discount' placeholder="Diskon (%)"
                                         {{ in_array($transaction->status, ['draft', 'process', 'take_medicine', 'completed']) ? null : 'disabled' }}
                                         class="w-full pl-18 px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-[#1E3A8A] focus:outline-none" />
                                 @else
-                                    <input type="text" onkeyup="convertToRupiah(this)" wire:model.lazy='discount'
+                                    <input type="text" onkeyup="convertToRupiah(this)" wire:model.live.debounce.500ms='discount'
                                         {{ in_array($transaction->status, ['draft', 'process', 'take_medicine', 'completed']) ? null : 'disabled' }}
                                         class="w-full pl-18 px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-[#1E3A8A] focus:outline-none"
                                         placeholder="0" />

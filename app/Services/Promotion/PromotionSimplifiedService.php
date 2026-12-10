@@ -72,7 +72,7 @@ class PromotionSimplifiedService
         }
 
         $companyId = $companyId ?? Auth::user()->company_id;
-        $userType = $userType ?? Auth::user()->type_user;
+        $userType = $userType ?? Auth::user()->user_type_id;
 
         try {
             $promotion = PromotionSimplified::find($promotionId);
@@ -237,7 +237,7 @@ class PromotionSimplifiedService
     /**
      * Apply promotion to transaction
      */
-    public function applyPromotionToTransaction($transaction, $promotionId)
+    public function applyPromotionToTransaction($transaction, $promotionId, $subtotal = null)
     {
         if (! $promotionId) {
             // Clear promotion
@@ -252,7 +252,8 @@ class PromotionSimplifiedService
             return true;
         }
 
-        $result = $this->calculatePromotionDiscount($promotionId, $transaction->sub_total_price);
+        $baseAmount = $subtotal ?? ($transaction->sub_total_price_before_rounding > 0 ? $transaction->sub_total_price_before_rounding : $transaction->sub_total_price);
+        $result = $this->calculatePromotionDiscount($promotionId, $baseAmount);
 
         if (! $result['eligible']) {
             return false;
@@ -348,7 +349,7 @@ class PromotionSimplifiedService
     public function validatePromotionEligibility($promotionId, $companyId = null, $userType = null)
     {
         $companyId = $companyId ?? Auth::user()->company_id;
-        $userType = $userType ?? Auth::user()->type_user;
+        $userType = $userType ?? Auth::user()->user_type_id;
 
         $promotion = PromotionSimplified::find($promotionId);
 

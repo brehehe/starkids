@@ -752,6 +752,10 @@ class AdminSalePosDetailIndex extends Component
                 return AlertHelper::error('Gagal', 'Transaksi tidak dapat disimpan, karena tidak ada item yang ditambahkan.');
             }
 
+            $this->updateTotal();
+
+            $transaction = Transaction::find($this->transaction_id);
+
             DB::beginTransaction();
 
             // Proses pembayaran
@@ -841,38 +845,46 @@ class AdminSalePosDetailIndex extends Component
 
             // 2. Hitung subtotal awal sebelum promosi dan diskon
             $subtotal = $transaction->embalage + $product_price;
-
-            // Gunakan sub_total_price_before_rounding jika tersedia, jika tidak gunakan subtotal yang dihitung
-            if (! empty($transaction->sub_total_price_before_rounding) && $transaction->sub_total_price_before_rounding > 0) {
-                $subtotal = $transaction->sub_total_price_before_rounding;
-            }
+            $transaction->sub_total_price_before_rounding = $subtotal;
 
             // 3. Validasi dan terapkan promotion simplified
             if ($this->promotion_simplified_id) {
                 $promotionService = new PromotionSimplifiedService;
                 $promotionResult = $promotionService->calculatePromotionDiscount($this->promotion_simplified_id, $subtotal);
 
-                // Jika promotion tidak eligible, hapus promotion
-                if (! $promotionResult['eligible']) {
-                    $promotionName = '';
-                    try {
-                        $promotion = PromotionSimplified::find($this->promotion_simplified_id);
-                        $promotionName = $promotion ? $promotion->name : 'Promosi';
-                    } catch (\Exception $e) {
-                        $promotionName = 'Promosi';
+                if ($promotionResult['eligible'] && $promotionResult['promotion']) {
+                    $promotion = $promotionResult['promotion'];
+                    $transaction->promotion_simplified_id = $promotion->id;
+                    $transaction->promotion_real = $promotionResult['discount_amount'];
+                    $transaction->promotion = $promotionResult['discount_amount'];
+                    $transaction->promotion_type = $promotion->discount_type === 'percentage' ? 'percentage' : 'rupiah';
+                    $transaction->promotion_value = $promotion->discount_value;
+                } else {
+                    $hasExistingPayments = $transaction->transactionPayments()->exists();
+                    if ($hasExistingPayments && $transaction->promotion_simplified_id == $this->promotion_simplified_id && (float) ($transaction->promotion_real ?? 0) > 0) {
+                        $transaction->promotion_real = min((float) $transaction->promotion_real, $subtotal);
+                        $transaction->promotion = $transaction->promotion_real;
+                    } else {
+                        $promotionName = '';
+                        try {
+                            $promotion = PromotionSimplified::find($this->promotion_simplified_id);
+                            $promotionName = $promotion ? $promotion->name : 'Promosi';
+                        } catch (\Exception $e) {
+                            $promotionName = 'Promosi';
+                        }
+
+                        $this->promotion_simplified_id = null;
+                        $transaction->promotion_simplified_id = null;
+                        $transaction->promotion_real = 0;
+                        $transaction->promotion = 0;
+                        $transaction->promotion_type = 'rupiah';
+                        $transaction->promotion_value = 0;
+
+                        AlertHelper::warning(
+                            'Peringatan',
+                            "Promosi '{$promotionName}' tidak memenuhi syarat. Total transaksi kurang dari minimum pembelian atau diskon melebihi batas maksimum."
+                        );
                     }
-
-                    $this->promotion_simplified_id = null;
-                    $transaction->promotion_simplified_id = null;
-                    $transaction->promotion_real = 0;
-                    $transaction->promotion = 0;
-                    $transaction->promotion_type = 'rupiah';
-                    $transaction->promotion_value = 0;
-
-                    AlertHelper::warning(
-                        'Peringatan',
-                        "Promosi '{$promotionName}' tidak memenuhi syarat. Total transaksi kurang dari minimum pembelian atau diskon melebihi batas maksimum."
-                    );
                 }
             }
 

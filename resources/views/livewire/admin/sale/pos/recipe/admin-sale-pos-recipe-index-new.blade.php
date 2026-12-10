@@ -59,7 +59,7 @@
                                                     class="text-xs bg-transparent text-gray-700 focus:outline-none w-24" placeholder="Harga" />
                                             </div>
                                             <div class="flex items-center border rounded bg-white overflow-hidden" title="Tipe & Nominal Diskon">
-                                                <select wire:model='actions.{{ $key_action }}.discount_type' class="text-xs bg-gray-50 border-r py-1 px-1 focus:outline-none text-gray-600 appearance-none font-medium text-center cursor-pointer">
+                                                <select wire:model.live='actions.{{ $key_action }}.discount_type' class="text-xs bg-gray-50 border-r py-1 px-1 focus:outline-none text-gray-600 appearance-none font-medium text-center cursor-pointer">
                                                     <option value="nominal">Rp</option>
                                                     <option value="percentage">%</option>
                                                 </select>
@@ -289,7 +289,7 @@
                                                                 class="text-xs bg-transparent text-gray-700 focus:outline-none w-24" placeholder="Harga" />
                                                         </div>
                                                         <div class="flex items-center border rounded bg-white overflow-hidden" title="Tipe & Nominal Diskon">
-                                                            <select wire:model='medicines.{{ $key_medicine }}.discount_type' class="text-xs bg-gray-50 border-r py-1 px-1 focus:outline-none text-gray-600 appearance-none font-medium text-center cursor-pointer">
+                                                            <select wire:model.live='medicines.{{ $key_medicine }}.discount_type' class="text-xs bg-gray-50 border-r py-1 px-1 focus:outline-none text-gray-600 appearance-none font-medium text-center cursor-pointer">
                                                                 <option value="nominal">Rp</option>
                                                                 <option value="percentage">%</option>
                                                             </select>
@@ -550,7 +550,7 @@
                                 @endif
                             </label>
                             <div class="relative">
-                                <select wire:model.lazy='discount_type' {{ $has_deposit ? 'disabled' : '' }}
+                                <select wire:model.live='discount_type' {{ $has_deposit ? 'disabled' : '' }}
                                     class="absolute left-0 top-0 h-full w-16 border-r border-gray-200 rounded-l-lg text-sm text-center appearance-none {{ $has_deposit ? 'bg-gray-100 cursor-not-allowed' : 'bg-gray-50 hover:bg-gray-100' }} focus:ring-2 focus:ring-[#1E3A8A] focus:outline-none">
                                     <option value="rupiah">Rp</option>
                                     @if (!$has_deposit)
@@ -558,10 +558,10 @@
                                     @endif
                                 </select>
                                 @if ($discount_type == 'percentage' && !$has_deposit)
-                                    <input type="number" wire:model.lazy='discount' placeholder="Diskon (%)"
+                                    <input type="number" wire:model.live.debounce.500ms='discount' placeholder="Diskon (%)"
                                         class="w-full pl-18 px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-[#1E3A8A] focus:outline-none" />
                                 @else
-                                    <input type="text" onkeyup="convertToRupiah(this)" wire:model.lazy='discount'
+                                    <input type="text" onkeyup="convertToRupiah(this)" wire:model.live.debounce.500ms='discount'
                                         {{ $has_deposit ? 'readonly' : '' }}
                                         class="w-full pl-18 px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-[#1E3A8A] focus:outline-none {{ $has_deposit ? 'bg-gray-100 cursor-not-allowed' : '' }}"
                                         placeholder="{{ $has_deposit ? 'Diskon otomatis dari deposit' : '0' }}" />
