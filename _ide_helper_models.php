@@ -8182,9 +8182,9 @@ namespace App\Models\Practitiont\OneHealth{
  * @property string|null $practitioner_id
  * @property string|null $id_practitiont ID practitiont dari satu sehat
  * @property string $name_text Berisi satu atau lebih data mengenai nama tenaga kesehatan dengan tipe data HumanName.
- * @property string $name_use
- * @property \Illuminate\Support\Carbon $birth_date Berisi satu atau lebih data mengenai informasi tanggal lahir tenaga kesehatan dengan tipe data date.
- * @property string $gender Berisi satu atau lebih data mengenai informasi jenis kelamin tenaga kesehatan untuk keperluan administrasi dan pencatatan dengan tipe data code.
+ * @property string|null $name_use
+ * @property \Illuminate\Support\Carbon|null $birth_date Berisi satu atau lebih data mengenai informasi tanggal lahir tenaga kesehatan dengan tipe data date.
+ * @property string|null $gender Berisi satu atau lebih data mengenai informasi jenis kelamin tenaga kesehatan untuk keperluan administrasi dan pencatatan dengan tipe data code.
  * @property string|null $full_url
  * @property int $order
  * @property \Illuminate\Support\Carbon|null $deleted_at
@@ -8231,8 +8231,8 @@ namespace App\Models\Practitiont\OneHealth{
  * @property string $id
  * @property string|null $one_health_practitiont_id
  * @property string $use Berisi data penggunaan alamat dengan tipe data code.
- * @property string $line Berisi data alamat lengkap tenaga kesehatan dengan tipe data string.
- * @property string $city Berisi satu atau lebih data mengenai nama kota, kotamadya, pinggiran kota, desa atau komunitas lain atau pusat pengiriman dengan tipe data string.
+ * @property string|null $line Berisi data alamat lengkap tenaga kesehatan dengan tipe data string.
+ * @property string|null $city Berisi satu atau lebih data mengenai nama kota, kotamadya, pinggiran kota, desa atau komunitas lain atau pusat pengiriman dengan tipe data string.
  * @property string $country Berisi data kode negara berdasarkan ISO 3316 2-letter (contoh: ID) dengan tipe data string.
  * @property string|null $postal_code Berisi data kode pos yang menunjuk wilayah yang ditentukan oleh layanan pos dengan tipe data string.
  * @property string $extention_url
