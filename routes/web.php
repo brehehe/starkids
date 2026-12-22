@@ -48,8 +48,8 @@ Route::group(['namespace' => 'App\Livewire\Auth'], function () {
 });
 
 // Public routes
+Route::redirect('/', '/login')->name('home');
 Route::group(['namespace' => 'App\Livewire\User'], function () {
-    Route::get('/', 'Home\UserHomeIndex')->name('home');
     Route::get('/home', 'Home\UserHomeIndex')->name('user.home');
 });
 
@@ -360,7 +360,6 @@ Route::group(['namespace' => 'App\Livewire\Admin', 'prefix' => 'user', 'middlewa
 
 // if (config('app.env') === 'local' || config('app.env') === 'development') {
 // }
-Route::redirect('', '/user');
 
 Route::get('logout', function () {
     if (Auth::check()) {

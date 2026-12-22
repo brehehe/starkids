@@ -27,6 +27,9 @@ frankenphp
 frankenphp-worker.php
 
 *.sql
+*.sql.gz
+*.backup
+/backup/
 # Laravel runtime files
 /storage/logs/*.log
 /storage/framework/cache/*
