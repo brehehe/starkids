@@ -9,6 +9,7 @@ use App\Models\Product\ProductSellingPriceHistory;
 use App\Models\Product\ProductStock;
 use App\Models\Product\ProductStockHistory;
 use App\Traits\Branch\BranchTrait;
+use App\Traits\Product\ManagesProductExpiredDatesTrait;
 use App\Traits\Product\ProductPriceHistoryTrait;
 use App\Traits\Product\ProductStockTrait;
 use App\Traits\Report\HasReportExportTrait;
@@ -23,7 +24,7 @@ use Livewire\WithPagination;
 
 class AdminLogisticProductAdjustmentIndex extends Component
 {
-    use BranchTrait, HasReportExportTrait, ProductPriceHistoryTrait, ProductStockTrait, WithPagination;
+    use BranchTrait, HasReportExportTrait, ManagesProductExpiredDatesTrait, ProductPriceHistoryTrait, ProductStockTrait, WithPagination;
 
     public $search = '';
 
@@ -63,7 +64,7 @@ class AdminLogisticProductAdjustmentIndex extends Component
 
     public function openAdjustmentModal($productId)
     {
-        $product = Product::with(['productStock', 'productPrice', 'unit', 'productCategory'])->find($productId);
+        $product = Product::with(['productStock', 'productPrice', 'unit', 'productCategory', 'productExpiredDates'])->find($productId);
 
         if (! $product) {
             $this->dispatch('notify', ['type' => 'error', 'message' => 'Produk tidak ditemukan']);
@@ -77,6 +78,8 @@ class AdminLogisticProductAdjustmentIndex extends Component
         $this->productUnit = $product->unit?->name ?? '-';
         $this->currentStock = (float) ($product->productStock?->quantity ?? 0);
         $this->adjustedStock = (float) ($product->productStock?->quantity ?? 0);
+
+        $this->loadExpiredDatesForProduct($product);
 
         $rawHna = (float) ($product->productPrice?->hpp_average ?? 0);
         $rawHnaGross = (float) ($product->productPrice?->hpp_average_without_discount ?: ($product->productPrice?->hpp_average ?? 0));
@@ -116,6 +119,7 @@ class AdminLogisticProductAdjustmentIndex extends Component
             'adjustedPrice',
             'adjustmentNotes',
         ]);
+        $this->resetExpiredDatesState();
         $this->dispatch('close-modal', ['id' => 'adjustment-modal']);
     }
 
@@ -154,12 +158,12 @@ class AdminLogisticProductAdjustmentIndex extends Component
             return;
         }
 
-        $this->validate([
+        $this->validate(array_merge([
             'adjustedStock' => 'required|numeric|min:0',
             'adjustedHna' => 'required',
             'adjustedPrice' => 'required',
             'margin_normal' => 'required|numeric|min:0',
-        ]);
+        ], $this->expiredDateValidationRules()));
 
         $productId = $this->selectedAdjustmentProductId;
         $product = Product::findOrFail($productId);
@@ -204,6 +208,9 @@ class AdminLogisticProductAdjustmentIndex extends Component
                     'description' => "Penyesuaian stok manual dari {$oldStock} ke {$newStock} (".($this->adjustmentNotes ?: 'Penyesuaian').')',
                 ]);
             }
+
+            // 1.5 Sync Expired Dates (optional)
+            $this->syncExpiredDates($product, $stock, $branch->id, $user->company_id, $user->id);
 
             // 2. Handle Price/HNA Adjustment
             $price = ProductPrice::firstOrCreate([
@@ -278,13 +285,14 @@ class AdminLogisticProductAdjustmentIndex extends Component
     public function exportExcel()
     {
         $products = $this->getProductStocksQuery()->get();
-        $headings = ['No', 'SKU Number', 'Nama Produk', 'Satuan', 'Stok Saat Ini', 'HNA Netto (Dgn Diskon)', 'HNA Bruto (Tanpa Diskon)', 'Harga Jual Aktif'];
+        $headings = ['No', 'SKU Number', 'Nama Produk', 'Satuan', 'Stok Saat Ini', 'Expired Date', 'HNA Netto (Dgn Diskon)', 'HNA Bruto (Tanpa Diskon)', 'Harga Jual Aktif'];
         $rows = [];
 
         foreach ($products as $idx => $product) {
             $hnaNetto = (float) ($product->productPrice?->hpp_average ?? 0);
             $hnaBruto = (float) ($product->productPrice?->hpp_average_without_discount ?: $hnaNetto);
             $price = (float) ($product->productPrice?->price ?? 0);
+            $nearestExpired = $product->productExpiredDates->first();
 
             $rows[] = [
                 $idx + 1,
@@ -292,6 +300,7 @@ class AdminLogisticProductAdjustmentIndex extends Component
                 $product->name ?? '-',
                 $product->unit->name ?? '-',
                 $product->productStock->quantity ?? 0,
+                $nearestExpired?->expired_date ? Carbon::parse($nearestExpired->expired_date)->format('d/m/Y') : '-',
                 $hnaNetto,
                 $hnaBruto,
                 $price,
@@ -309,10 +318,11 @@ class AdminLogisticProductAdjustmentIndex extends Component
             ['label' => 'SKU', 'align' => 'left', 'width' => '75px'],
             ['label' => 'Nama Produk', 'align' => 'left'],
             ['label' => 'Satuan', 'align' => 'center', 'width' => '50px'],
-            ['label' => 'Stok', 'align' => 'right', 'width' => '55px'],
-            ['label' => 'HNA Netto', 'align' => 'right', 'width' => '80px'],
-            ['label' => 'HNA Bruto', 'align' => 'right', 'width' => '80px'],
-            ['label' => 'Harga Jual', 'align' => 'right', 'width' => '80px'],
+            ['label' => 'Stok', 'align' => 'right', 'width' => '50px'],
+            ['label' => 'Expired Date', 'align' => 'center', 'width' => '70px'],
+            ['label' => 'HNA Netto', 'align' => 'right', 'width' => '75px'],
+            ['label' => 'HNA Bruto', 'align' => 'right', 'width' => '75px'],
+            ['label' => 'Harga Jual', 'align' => 'right', 'width' => '75px'],
         ];
 
         $rows = [];
@@ -324,6 +334,7 @@ class AdminLogisticProductAdjustmentIndex extends Component
             $hnaNetto = (float) ($product->productPrice?->hpp_average ?? 0);
             $hnaBruto = (float) ($product->productPrice?->hpp_average_without_discount ?: $hnaNetto);
             $price = (float) ($product->productPrice?->price ?? 0);
+            $nearestExpired = $product->productExpiredDates->first();
 
             $rows[] = [
                 $idx + 1,
@@ -331,13 +342,14 @@ class AdminLogisticProductAdjustmentIndex extends Component
                 e($product->name ?? '-'),
                 e($product->unit->name ?? '-'),
                 number_format($qty),
+                $nearestExpired?->expired_date ? Carbon::parse($nearestExpired->expired_date)->format('d/m/Y') : '-',
                 'Rp '.number_format($hnaNetto),
                 'Rp '.number_format($hnaBruto),
                 'Rp '.number_format($price),
             ];
         }
 
-        $totals = ['Total', '', '', '', number_format($totalQty), '', '', ''];
+        $totals = ['Total', '', '', '', number_format($totalQty), '', '', '', ''];
 
         return $this->exportPDFResponse('penyesuaian_stok_dan_harga', 'Laporan Penyesuaian Stok & Harga Logistik', $columns, $rows, 'landscape', $totals);
     }

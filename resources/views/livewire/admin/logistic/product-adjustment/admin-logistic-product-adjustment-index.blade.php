@@ -48,6 +48,7 @@
                         <th class="w-1 text-center py-4 text-xs font-bold text-gray-500 uppercase tracking-wider">No</th>
                         <th class="py-4 text-xs font-bold text-gray-500 uppercase tracking-wider">Informasi Produk</th>
                         <th class="text-center py-4 text-xs font-bold text-gray-500 uppercase tracking-wider">Stok Saat Ini</th>
+                        <th class="text-center py-4 text-xs font-bold text-gray-500 uppercase tracking-wider">Expired Date</th>
                         <th class="text-right py-4 text-xs font-bold text-gray-500 uppercase tracking-wider">HNA Netto (Dgn Diskon)</th>
                         <th class="text-right py-4 text-xs font-bold text-gray-500 uppercase tracking-wider">HNA Bruto (Tanpa Diskon)</th>
                         <th class="text-right py-4 text-xs font-bold text-gray-500 uppercase tracking-wider">Harga Jual Aktif</th>
@@ -75,6 +76,31 @@
                                 <span class="px-2.5 py-1 bg-gray-100 text-gray-800 rounded-lg text-xs font-bold font-mono">
                                     {{ number_format($product->productStock->quantity ?? 0) }} {{ $product->unit->name ?? '' }}
                                 </span>
+                            </td>
+                            <td class="text-center py-4 whitespace-nowrap">
+                                @php
+                                    $nearestExpired = $product->productExpiredDates->first();
+                                    $expiredCount = $product->productExpiredDates->count();
+                                @endphp
+                                @if ($nearestExpired && $nearestExpired->expired_date)
+                                    @php
+                                        $expDate = \Carbon\Carbon::parse($nearestExpired->expired_date);
+                                        $daysLeft = now()->startOfDay()->diffInDays($expDate->startOfDay(), false);
+                                        $badgeClass = $daysLeft < 0
+                                            ? 'bg-red-100 text-red-700 border border-red-200'
+                                            : ($daysLeft <= 30
+                                                ? 'bg-amber-100 text-amber-800 border border-amber-200'
+                                                : 'bg-emerald-50 text-emerald-700 border border-emerald-200');
+                                    @endphp
+                                    <span class="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-semibold {{ $badgeClass }}">
+                                        {{ $expDate->format('d/m/Y') }}
+                                        @if ($expiredCount > 1)
+                                            <span class="text-[10px] opacity-80">(+{{ $expiredCount - 1 }})</span>
+                                        @endif
+                                    </span>
+                                @else
+                                    <span class="text-xs text-gray-400">-</span>
+                                @endif
                             </td>
                             <td class="text-right py-4 font-bold text-emerald-700 whitespace-nowrap">
                                 Rp @number($product->productPrice?->hpp_average ?? 0)
@@ -117,7 +143,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="7" class="text-center py-12">
+                            <td colspan="8" class="text-center py-12">
                                 <div class="flex flex-col items-center">
                                     <div class="bg-gray-50 rounded-full p-4 mb-3">
                                         <i class="fas fa-box-open text-3xl text-gray-300"></i>
@@ -258,7 +284,10 @@
                     </div>
                 </div>
 
-                <!-- Section 4: Catatan -->
+                <!-- Section 4: Revisi Expired Date (Opsional) -->
+                @include('livewire.admin.logistic.components.expired-date-editor')
+
+                <!-- Section 5: Catatan -->
                 <div>
                     <label class="block text-xs font-medium text-gray-700 mb-1">Catatan / Alasan Penyesuaian</label>
                     <input type="text" wire:model="adjustmentNotes" placeholder="Contoh: Koreksi fisik stock opname"

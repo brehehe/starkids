@@ -1,7 +1,7 @@
 <div wire:ignore.self id="update-stock-modal"
     class="fixed inset-0 bg-overlay hidden items-center justify-center z-50 transition-opacity duration-300 ease-in-out">
     <div
-        class="bg-white rounded-2xl shadow-2xl max-w-lg w-full transform transition-all scale-95 duration-300 ease-out animate-fade-in">
+        class="bg-white rounded-2xl shadow-2xl max-w-xl w-full mx-4 transform transition-all scale-95 duration-300 ease-out animate-fade-in flex flex-col max-h-[90vh]">
         <!-- Header -->
         <div class="flex justify-between items-center p-6 border-b">
             <div class="flex items-center gap-2">
@@ -18,8 +18,8 @@
         </div>
 
         <!-- Body -->
-        <div class="px-6 py-4 text-gray-600">
-            <div class="mb-4">
+        <div class="px-6 py-4 text-gray-600 overflow-y-auto space-y-4">
+            <div>
                 <label for="newQuantity" class="block text-sm font-medium text-gray-700">
                     Kuantitas Baru <span class="text-red-600">*</span>
                 </label>
@@ -30,11 +30,13 @@
                 @enderror
             </div>
 
-            <div class="mb-4">
+            @include('livewire.admin.logistic.components.expired-date-editor')
+
+            <div>
                 <label for="updateReason" class="block text-sm font-medium text-gray-700">
                     Alasan Perubahan
                 </label>
-                <textarea id="updateReason" wire:model.defer="updateReason" rows="3"
+                <textarea id="updateReason" wire:model.defer="updateReason" rows="2"
                     class="mt-1 form-control" placeholder="Jelaskan alasan perubahan stok..."></textarea>
                 @error('updateReason')
                     <p class="text-sm text-red-600 mt-1">{{ $message }}</p>

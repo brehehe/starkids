@@ -6,6 +6,7 @@ use App\Livewire\Admin\Logistic\ProductAdjustment\AdminLogisticProductAdjustment
 use App\Models\Branch\Branch;
 use App\Models\Company\Company;
 use App\Models\Product\Product;
+use App\Models\Product\ProductExpiredDate;
 use App\Models\Product\ProductPrice;
 use App\Models\Product\ProductStock;
 use App\Models\Spatie\Role;
@@ -149,6 +150,90 @@ class AdminLogisticProductAdjustmentIndexTest extends TestCase
             'product_id' => $product->id,
             'new_price' => 7500,
             'new_hpp_average' => 6000,
+        ]);
+    }
+
+    public function test_can_add_update_and_delete_expired_dates_in_adjustment_modal(): void
+    {
+        $company = Company::create([
+            'name' => 'Test Company',
+            'code' => 'CO002',
+            'phone' => '08123456789',
+            'email' => 'test2@company.com',
+            'is_main' => true,
+        ]);
+        $branch = Branch::create([
+            'company_id' => $company->id,
+            'name' => 'Test Branch',
+            'is_main' => true,
+        ]);
+
+        $user = $this->createUserWithRole($company);
+
+        $product = Product::create([
+            'company_id' => $company->id,
+            'name' => 'Amoxicillin 500mg',
+            'sku_number' => 'AMX500',
+        ]);
+
+        $stock = ProductStock::create([
+            'product_id' => $product->id,
+            'branch_id' => $branch->id,
+            'company_id' => $company->id,
+            'quantity' => 15,
+        ]);
+
+        ProductPrice::create([
+            'product_id' => $product->id,
+            'branch_id' => $branch->id,
+            'company_id' => $company->id,
+            'hpp_average' => 4000,
+            'price' => 6000,
+        ]);
+
+        $oldExpired = ProductExpiredDate::create([
+            'product_stock_id' => $stock->id,
+            'product_id' => $product->id,
+            'branch_id' => $branch->id,
+            'company_id' => $company->id,
+            'expired_date' => now()->addDays(10)->format('Y-m-d'),
+            'batch_number' => 'BATCH-OLD',
+            'quantity' => 5,
+            'user_id' => $user->id,
+        ]);
+
+        $this->actingAs($user);
+
+        $newExpDate = now()->addDays(15)->format('Y-m-d');
+
+        Livewire::test(AdminLogisticProductAdjustmentIndex::class)
+            ->call('openAdjustmentModal', $product->id)
+            ->assertCount('expiredDates', 1)
+            ->call('removeExpiredDateRow', 0)
+            ->call('addExpiredDateRow')
+            ->set('expiredDates.0.expired_date', $newExpDate)
+            ->set('expiredDates.0.batch_number', 'BATCH-NEW')
+            ->set('expiredDates.0.quantity', 15)
+            ->call('saveAdjustmentModal')
+            ->assertHasNoErrors();
+
+        $this->assertSoftDeleted('product_expired_dates', [
+            'id' => $oldExpired->id,
+        ]);
+
+        $this->assertDatabaseHas('product_expired_dates', [
+            'product_id' => $product->id,
+            'expired_date' => $newExpDate,
+            'batch_number' => 'BATCH-NEW',
+            'quantity' => 15,
+            'deleted_at' => null,
+        ]);
+
+        $this->artisan('check:product-expiry', ['--days' => 30])->assertExitCode(0);
+
+        $this->assertDatabaseHas('notifications', [
+            'type' => 'product_expiry',
+            'company_id' => $company->id,
         ]);
     }
 }

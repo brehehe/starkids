@@ -56,6 +56,7 @@
                         <th>Nama Produk</th>
                         <th>HNA</th>
                         <th>Quantity</th>
+                        <th>Expired Date</th>
                         <th>Total Persediaan</th>
                         <th class="w-1 center">Aksi</th>
                     </tr>
@@ -73,6 +74,31 @@
                                     <span class="text-gray-500 text-sm">/{{ $product->unit->name ?? '-' }}</span>
                                 </div>
                             </td>
+                            <td>
+                                @php
+                                    $nearestExpired = $product->productExpiredDates->first();
+                                    $expiredCount = $product->productExpiredDates->count();
+                                @endphp
+                                @if ($nearestExpired && $nearestExpired->expired_date)
+                                    @php
+                                        $expDate = \Carbon\Carbon::parse($nearestExpired->expired_date);
+                                        $daysLeft = now()->startOfDay()->diffInDays($expDate->startOfDay(), false);
+                                        $badgeClass = $daysLeft < 0
+                                            ? 'bg-red-100 text-red-700 border border-red-200'
+                                            : ($daysLeft <= 30
+                                                ? 'bg-amber-100 text-amber-800 border border-amber-200'
+                                                : 'bg-emerald-50 text-emerald-700 border border-emerald-200');
+                                    @endphp
+                                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-semibold {{ $badgeClass }}">
+                                        {{ $expDate->format('d/m/Y') }}
+                                        @if ($expiredCount > 1)
+                                            <span class="text-[10px] opacity-80">(+{{ $expiredCount - 1 }})</span>
+                                        @endif
+                                    </span>
+                                @else
+                                    <span class="text-gray-400">-</span>
+                                @endif
+                            </td>
                             <td>Rp
                                 {{ number_format(($product?->productPrice?->hpp_average ?? 0) * ($product?->productStock?->quantity ?? 0), 0, ',', '.') }}
                             </td>
@@ -85,7 +111,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="7" class="no-data">Tidak ada data
+                            <td colspan="8" class="no-data">Tidak ada data
                             </td>
                         </tr>
                     @endforelse
