@@ -78,29 +78,7 @@
                                 </span>
                             </td>
                             <td class="text-center py-4 whitespace-nowrap">
-                                @php
-                                    $nearestExpired = $product->productExpiredDates->first();
-                                    $expiredCount = $product->productExpiredDates->count();
-                                @endphp
-                                @if ($nearestExpired && $nearestExpired->expired_date)
-                                    @php
-                                        $expDate = \Carbon\Carbon::parse($nearestExpired->expired_date);
-                                        $daysLeft = now()->startOfDay()->diffInDays($expDate->startOfDay(), false);
-                                        $badgeClass = $daysLeft < 0
-                                            ? 'bg-red-100 text-red-700 border border-red-200'
-                                            : ($daysLeft <= 30
-                                                ? 'bg-amber-100 text-amber-800 border border-amber-200'
-                                                : 'bg-emerald-50 text-emerald-700 border border-emerald-200');
-                                    @endphp
-                                    <span class="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-semibold {{ $badgeClass }}">
-                                        {{ $expDate->format('d/m/Y') }}
-                                        @if ($expiredCount > 1)
-                                            <span class="text-[10px] opacity-80">(+{{ $expiredCount - 1 }})</span>
-                                        @endif
-                                    </span>
-                                @else
-                                    <span class="text-xs text-gray-400">-</span>
-                                @endif
+                                @include('livewire.admin.logistic.components.expired-date-badge', ['product' => $product])
                             </td>
                             <td class="text-right py-4 font-bold text-emerald-700 whitespace-nowrap">
                                 Rp @number($product->productPrice?->hpp_average ?? 0)

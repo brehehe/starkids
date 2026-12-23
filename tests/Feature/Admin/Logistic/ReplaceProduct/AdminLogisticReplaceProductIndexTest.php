@@ -118,4 +118,17 @@ class AdminLogisticReplaceProductIndexTest extends TestCase
             'id' => $savedExpired->id,
         ]);
     }
+
+    public function test_expired_date_badge_colors_follow_nine_and_one_month_thresholds(): void
+    {
+        $redAlreadyExpired = new ProductExpiredDate(['expired_date' => now()->subDays(5)->format('Y-m-d')]);
+        $redWithinOneMonth = new ProductExpiredDate(['expired_date' => now()->addDays(20)->format('Y-m-d')]);
+        $yellowWithinNineMonths = new ProductExpiredDate(['expired_date' => now()->addMonths(5)->format('Y-m-d')]);
+        $greenOverNineMonths = new ProductExpiredDate(['expired_date' => now()->addMonths(11)->format('Y-m-d')]);
+
+        $this->assertStringContainsString('bg-red-100', $redAlreadyExpired->badgeClasses());
+        $this->assertStringContainsString('bg-red-100', $redWithinOneMonth->badgeClasses());
+        $this->assertStringContainsString('bg-amber-100', $yellowWithinNineMonths->badgeClasses());
+        $this->assertStringContainsString('bg-emerald-50', $greenOverNineMonths->badgeClasses());
+    }
 }
